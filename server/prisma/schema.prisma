@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  HR
+  MANAGER
+  EMPLOYEE
+}
+
+model Company {
+  id        Int        @id @default(autoincrement())
+  name      String
+  employees Employee[]
+  cycles    FeedbackCycle[]
+
+  createdAt DateTime @default(now())
+}
+
+model Employee {
+  id        Int    @id @default(autoincrement())
+  name      String
+  email     String @unique
+  password  String
+  role      Role
+
+  companyId Int
+  company   Company @relation(fields: [companyId], references: [id])
+
+  managerId Int?
+  manager   Employee? @relation("ManagerEmployees", fields: [managerId], references: [id])
+  team       Employee[] @relation("ManagerEmployees")
+
+  feedbackGiven     Feedback[] @relation("GivenFeedback")
+  feedbackReceived  Feedback[] @relation("ReceivedFeedback")
+
+  createdAt DateTime @default(now())
+}
+
+model FeedbackCycle {
+  id        Int      @id @default(autoincrement())
+  month     Int
+  year      Int
+  isClosed  Boolean @default(false)
+
+  companyId Int
+  company   Company @relation(fields: [companyId], references: [id])
+
+  feedbacks Feedback[]
+
+  createdAt DateTime @default(now())
+}
+
+model Feedback {
+  id Int @id @default(autoincrement())
+
+  cycleId Int
+  cycle FeedbackCycle @relation(fields: [cycleId], references: [id])
+
+  managerId Int
+  manager Employee @relation("GivenFeedback", fields: [managerId], references: [id])
+
+  employeeId Int
+  employee Employee @relation("ReceivedFeedback", fields: [employeeId], references: [id])
+
+  ownershipScore     Int
+  ownershipComment   String
+
+  communicationScore Int
+  communicationComment String
+
+  qualityScore       Int
+  qualityComment     String
+
+  teamworkScore      Int
+  teamworkComment    String
+
+  initiativeScore    Int
+  initiativeComment  String
+
+  overallComment String?
+
+  submittedAt DateTime @default(now())
+}
